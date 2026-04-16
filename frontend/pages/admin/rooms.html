@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rooms - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="doctors.html"><i class="fas fa-user-md"></i> Doctors</a>
+          </li>
+          <li>
+            <a href="patients.html"><i class="fas fa-users"></i> Patients</a>
+          </li>
+          <li>
+            <a href="appointments.html"
+              ><i class="fas fa-calendar-check"></i> Appointments</a
+            >
+          </li>
+          <li>
+            <a href="departments.html"
+              ><i class="fas fa-building"></i> Departments</a
+            >
+          </li>
+          <li>
+            <a href="rooms.html" class="active"
+              ><i class="fas fa-bed"></i> Rooms</a
+            >
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="receptionists.html"
+              ><i class="fas fa-user-tie"></i> Staff</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header">
+          <h1>Room Management</h1>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Room No.</th>
+                <th>Type</th>
+                <th>Floor</th>
+                <th>Capacity</th>
+                <th>Status</th>
+                <th>Charges/Day</th>
+              </tr>
+            </thead>
+            <tbody id="roomsTable">
+              <tr>
+                <td colspan="6" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("admin");
+
+      async function loadRooms() {
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/rooms`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const result = await response.json();
+
+          const tbody = document.getElementById("roomsTable");
+          if (result.success && result.data.length > 0) {
+            tbody.innerHTML = result.data
+              .map(
+                (room) => `
+                        <tr>
+                            <td>${room.room_number}</td>
+                            <td>${room.room_type}</td>
+                            <td>${room.floor}</td>
+                            <td>${room.capacity}</td>
+                            <td><span class="badge badge-${room.status}">${room.status}</span></td>
+                            <td>$${room.charges_per_day}</td>
+                        </tr>
+                    `,
+              )
+              .join("");
+          } else {
+            tbody.innerHTML =
+              '<tr><td colspan="6" style="text-align: center;">No rooms found</td></tr>';
+          }
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+
+      loadRooms();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Dashboard - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+<link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Doctor</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="active"
+              ><i class="fas fa-stethoscope"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header">
+          <h1>Doctor Dashboard</h1>
+          <div class="user-menu">
+            <div class="user-info">
+              <div class="name" id="userName">Doctor</div>
+              <div class="role">Doctor</div>
+            </div>
+            <button onclick="logout()" class="btn btn-outline btn-sm">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="icon blue"><i class="fas fa-calendar-check"></i></div>
+            <h3 id="totalAppointments">0</h3>
+            <p>Total Appointments</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon green"><i class="fas fa-clock"></i></div>
+            <h3 id="todayAppointments">0</h3>
+            <p>Today's Appointments</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon orange"><i class="fas fa-user-injured"></i></div>
+            <h3 id="pendingAppointments">0</h3>
+            <p>Pending Appointments</p>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <h3>My Appointments</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTable">
+              <tr>
+                <td colspan="5" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("doctor");
+
+      const user = getUser();
+      if (user) {
+        document.getElementById("userName").textContent =
+          `${user.firstName} ${user.lastName}`;
+      }
+
+      async function loadDashboard() {
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/doctors/my-appointments`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const result = await response.json();
+          const appointments = result.success ? result.data : [];
+          const today = new Date().toISOString().slice(0, 10);
+
+          document.getElementById("totalAppointments").textContent =
+            appointments.length;
+          document.getElementById("todayAppointments").textContent =
+            appointments.filter((apt) => apt.appointment_date?.slice(0, 10) === today)
+              .length;
+          document.getElementById("pendingAppointments").textContent =
+            appointments.filter((apt) => apt.status === "pending").length;
+
+          const tbody = document.getElementById("appointmentsTable");
+          if (appointments.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="5" style="text-align: center;">No appointments found</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = appointments
+            .slice(0, 10)
+            .map(
+              (apt) => `
+                <tr>
+                  <td>${apt.patient_first_name} ${apt.patient_last_name}</td>
+                  <td>${formatDate(apt.appointment_date)}</td>
+                  <td>${formatTime(apt.appointment_time)}</td>
+                  <td><span class="badge badge-${apt.status}">${apt.status}</span></td>
+                  <td>${apt.reason || "-"}</td>
+                </tr>
+              `,
+            )
+            .join("");
+        } catch (error) {
+          console.error("Error loading doctor dashboard:", error);
+        }
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>

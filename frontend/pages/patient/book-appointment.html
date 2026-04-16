@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Appointment - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+          <li><a href="book-appointment.html" class="active"><i class="fas fa-calendar-plus"></i> Book Appointment</a></li>
+          <li><a href="my-appointments.html"><i class="fas fa-calendar-check"></i> My Appointments</a></li>
+          <li><a href="prescriptions.html"><i class="fas fa-file-medical"></i> Prescriptions</a></li>
+          <li><a href="medical-records.html"><i class="fas fa-folder"></i> Medical Records</a></li>
+          <li><a href="bills.html"><i class="fas fa-file-invoice-dollar"></i> Bills</a></li>
+          <li><a href="profile.html"><i class="fas fa-user"></i> Profile</a></li>
+          <li><a href="../../index.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header"><h1>Book Appointment</h1></div>
+
+        <div class="table-container" style="max-width: 720px">
+          <form id="appointmentForm">
+            <div class="form-group">
+              <label>Doctor</label>
+              <select id="doctorId" required></select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
+              <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="appointmentDate" required />
+              </div>
+              <div class="form-group">
+                <label>Time</label>
+                <select id="appointmentTime" required>
+                  <option value="">Select a time slot</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Type</label>
+              <select id="type">
+                <option value="consultation">Consultation</option>
+                <option value="follow_up">Follow Up</option>
+                <option value="checkup">Checkup</option>
+                <option value="emergency">Emergency</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Reason</label>
+              <textarea id="reason" rows="4" placeholder="Describe your symptoms or reason for visit"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Book Appointment</button>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("patient");
+      const doctorSelect = document.getElementById("doctorId");
+      const dateInput = document.getElementById("appointmentDate");
+      const timeSelect = document.getElementById("appointmentTime");
+      const submitButton = document.querySelector('#appointmentForm button[type="submit"]');
+
+      dateInput.min = new Date().toISOString().split("T")[0];
+
+      async function loadDoctors() {
+        const response = await fetch(`${API_URL}/doctors`);
+        const result = await response.json();
+        const doctors = result.success ? result.data : [];
+
+        doctorSelect.innerHTML = `
+          <option value="">Select a doctor</option>
+          ${doctors
+            .map(
+              (doctor) =>
+                `<option value="${doctor.id}">Dr. ${doctor.first_name} ${doctor.last_name} - ${doctor.specialization_name || "General"}</option>`,
+            )
+            .join("")}
+        `;
+      }
+
+      async function loadSlots() {
+        if (!doctorSelect.value || !dateInput.value) {
+          timeSelect.innerHTML = '<option value="">Select a time slot</option>';
+          submitButton.disabled = true;
+          return;
+        }
+
+        const response = await fetch(
+          `${API_URL}/appointments/available-slots?doctorId=${doctorSelect.value}&date=${dateInput.value}`,
+        );
+        const result = await response.json();
+        const slots = result.success ? result.data : [];
+
+        timeSelect.innerHTML = slots.length
+          ? slots
+              .map((slot) => `<option value="${slot}">${formatTime(slot)}</option>`)
+              .join("")
+          : '<option value="">No slots available for this doctor/date</option>';
+        submitButton.disabled = slots.length === 0;
+      }
+
+      doctorSelect.addEventListener("change", loadSlots);
+      dateInput.addEventListener("change", loadSlots);
+
+      document.getElementById("appointmentForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!timeSelect.value) {
+          alert("No time slots are available for the selected doctor and date.");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/appointments`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${getToken()}`,
+            },
+            body: JSON.stringify({
+              doctorId: doctorSelect.value,
+              appointmentDate: dateInput.value,
+              appointmentTime: timeSelect.value,
+              type: document.getElementById("type").value,
+              reason: document.getElementById("reason").value,
+            }),
+          });
+
+          const result = await response.json();
+          if (!result.success) {
+            alert(result.message || "Unable to book appointment");
+            return;
+          }
+
+          alert("Appointment booked successfully.");
+          window.location.href = "my-appointments.html";
+        } catch (error) {
+          alert("Unable to book appointment right now.");
+        }
+      });
+
+      loadDoctors();
+    </script>
+  </body>
+</html>

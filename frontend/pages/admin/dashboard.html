@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="active"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="doctors.html"><i class="fas fa-user-md"></i> Doctors</a>
+          </li>
+          <li>
+            <a href="patients.html"><i class="fas fa-users"></i> Patients</a>
+          </li>
+          <li>
+            <a href="appointments.html"
+              ><i class="fas fa-calendar-check"></i> Appointments</a
+            >
+          </li>
+          <li>
+            <a href="departments.html"
+              ><i class="fas fa-building"></i> Departments</a
+            >
+          </li>
+          <li>
+            <a href="rooms.html"><i class="fas fa-bed"></i> Rooms</a>
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="receptionists.html"
+              ><i class="fas fa-user-tie"></i> Staff</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <div class="header">
+          <h1>Dashboard</h1>
+          <div class="user-menu">
+            <div class="user-info">
+              <div class="name" id="userName">Admin</div>
+              <div class="role">Administrator</div>
+            </div>
+            <button onclick="logout()" class="btn btn-outline btn-sm">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="icon blue"><i class="fas fa-users"></i></div>
+            <h3 id="totalPatients">0</h3>
+            <p>Total Patients</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon green"><i class="fas fa-user-md"></i></div>
+            <h3 id="totalDoctors">0</h3>
+            <p>Total Doctors</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon orange"><i class="fas fa-calendar-check"></i></div>
+            <h3 id="todayAppointments">0</h3>
+            <p>Today's Appointments</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon red"><i class="fas fa-dollar-sign"></i></div>
+            <h3 id="totalRevenue">$0</h3>
+            <p>Total Revenue</p>
+          </div>
+        </div>
+
+        <!-- Recent Appointments -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Recent Appointments</h3>
+            <a href="appointments.html" class="btn btn-primary btn-sm"
+              >View All</a
+            >
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTable">
+              <tr>
+                <td colspan="5" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("admin");
+
+      // Load dashboard data
+      async function loadDashboard() {
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/admin/dashboard`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            const data = result.data;
+            document.getElementById("totalPatients").textContent =
+              data.totalPatients;
+            document.getElementById("totalDoctors").textContent =
+              data.totalDoctors;
+            document.getElementById("todayAppointments").textContent =
+              data.todayAppointments;
+            document.getElementById("totalRevenue").textContent =
+              `$${data.totalRevenue.toLocaleString()}`;
+
+            // Load recent appointments
+            const appointmentsTable =
+              document.getElementById("appointmentsTable");
+            if (data.recentAppointments && data.recentAppointments.length > 0) {
+              appointmentsTable.innerHTML = data.recentAppointments
+                .map(
+                  (apt) => `
+                            <tr>
+                                <td>${apt.patient_first_name} ${apt.patient_last_name}</td>
+                                <td>Dr. ${apt.doctor_first_name} ${apt.doctor_last_name}</td>
+                                <td>${formatDate(apt.appointment_date)}</td>
+                                <td>${formatTime(apt.appointment_time)}</td>
+                                <td><span class="badge badge-${apt.status}">${apt.status}</span></td>
+                            </tr>
+                        `,
+                )
+                .join("");
+            } else {
+              appointmentsTable.innerHTML =
+                '<tr><td colspan="5" style="text-align: center;">No appointments found</td></tr>';
+            }
+          }
+        } catch (error) {
+          console.error("Error loading dashboard:", error);
+        }
+      }
+
+      // Load user info
+      const user = getUser();
+      if (user) {
+        document.getElementById("userName").textContent =
+          `${user.firstName} ${user.lastName}`;
+      }
+
+      // Initialize
+      loadDashboard();
+    </script>
+  </body>
+</html>

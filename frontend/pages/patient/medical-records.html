@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medical Records - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link rel="stylesheet" href="../../css/font-awesome/all.min.css" />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo"><i class="fas fa-hospital"></i><span>HMS Patient</span></div>
+        <ul class="sidebar-menu">
+          <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+          <li><a href="book-appointment.html"><i class="fas fa-calendar-plus"></i> Book Appointment</a></li>
+          <li><a href="my-appointments.html"><i class="fas fa-calendar-check"></i> My Appointments</a></li>
+          <li><a href="prescriptions.html"><i class="fas fa-file-medical"></i> Prescriptions</a></li>
+          <li><a href="medical-records.html" class="active"><i class="fas fa-folder"></i> Medical Records</a></li>
+          <li><a href="bills.html"><i class="fas fa-file-invoice-dollar"></i> Bills</a></li>
+          <li><a href="profile.html"><i class="fas fa-user"></i> Profile</a></li>
+          <li><a href="../../index.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header"><h1>Medical Records</h1></div>
+        <div class="table-container" style="padding: 20px;">
+          <p>Medical record screens are not wired to a backend endpoint yet, but this page is now connected in the patient area instead of leading to a missing file.</p>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("patient");
+    </script>
+  </body>
+</html>

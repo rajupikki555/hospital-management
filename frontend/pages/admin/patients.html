@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manage Patients - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="doctors.html"><i class="fas fa-user-md"></i> Doctors</a>
+          </li>
+          <li>
+            <a href="patients.html" class="active"
+              ><i class="fas fa-users"></i> Patients</a
+            >
+          </li>
+          <li>
+            <a href="appointments.html"
+              ><i class="fas fa-calendar-check"></i> Appointments</a
+            >
+          </li>
+          <li>
+            <a href="departments.html"
+              ><i class="fas fa-building"></i> Departments</a
+            >
+          </li>
+          <li>
+            <a href="rooms.html"><i class="fas fa-bed"></i> Rooms</a>
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="receptionists.html"
+              ><i class="fas fa-user-tie"></i> Staff</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <div class="header">
+          <h1>Manage Patients</h1>
+        </div>
+
+        <!-- Patients Table -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>All Patients</h3>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search patients..."
+              style="padding: 8px; border: 1px solid #ddd; border-radius: 4px"
+            />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Gender</th>
+                <th>Blood Group</th>
+                <th>DOB</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="patientsTable">
+              <tr>
+                <td colspan="7" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("admin");
+
+      let patients = [];
+
+      async function loadPatients() {
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/patients`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const result = await response.json();
+
+          if (result.success) {
+            patients = result.data;
+            renderPatients(patients);
+          } else {
+            document.getElementById("patientsTable").innerHTML =
+              `<tr><td colspan="7" style="text-align: center;">${result.message}</td></tr>`;
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("patientsTable").innerHTML =
+            `<tr><td colspan="7" style="text-align: center;">Error loading patients</td></tr>`;
+        }
+      }
+
+      function renderPatients(data) {
+        const tbody = document.getElementById("patientsTable");
+        if (data.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" style="text-align: center;">No patients found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data
+          .map(
+            (patient) => `
+                <tr>
+                    <td>${patient.first_name} ${patient.last_name}</td>
+                    <td>${patient.email}</td>
+                    <td>${patient.phone || "-"}</td>
+                    <td>${patient.gender || "-"}</td>
+                    <td>${patient.blood_group || "-"}</td>
+                    <td>${patient.date_of_birth ? new Date(patient.date_of_birth).toLocaleDateString() : "-"}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="viewPatient(${patient.id})"><i class="fas fa-eye"></i></button>
+                    </td>
+                </tr>
+            `,
+          )
+          .join("");
+      }
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const search = e.target.value.toLowerCase();
+        const filtered = patients.filter(
+          (p) =>
+            p.first_name.toLowerCase().includes(search) ||
+            p.last_name.toLowerCase().includes(search) ||
+            p.email.toLowerCase().includes(search) ||
+            (p.phone && p.phone.includes(search)),
+        );
+        renderPatients(filtered);
+      });
+
+      function viewPatient(id) {
+        alert("Patient view feature coming soon!");
+      }
+
+      loadPatients();
+    </script>
+  </body>
+</html>

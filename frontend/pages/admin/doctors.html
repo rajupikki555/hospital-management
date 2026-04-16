@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Manage Doctors - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="doctors.html" class="active"
+              ><i class="fas fa-user-md"></i> Doctors</a
+            >
+          </li>
+          <li>
+            <a href="patients.html"><i class="fas fa-users"></i> Patients</a>
+          </li>
+          <li>
+            <a href="appointments.html"
+              ><i class="fas fa-calendar-check"></i> Appointments</a
+            >
+          </li>
+          <li>
+            <a href="departments.html"
+              ><i class="fas fa-building"></i> Departments</a
+            >
+          </li>
+          <li>
+            <a href="rooms.html"><i class="fas fa-bed"></i> Rooms</a>
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="receptionists.html"
+              ><i class="fas fa-user-tie"></i> Staff</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <div class="header">
+          <h1>Manage Doctors</h1>
+          <button onclick="openModal()" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add Doctor
+          </button>
+        </div>
+
+        <!-- Doctors Table -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>All Doctors</h3>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search doctors..."
+              style="padding: 8px; border: 1px solid #ddd; border-radius: 4px"
+            />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Specialization</th>
+                <th>Experience</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="doctorsTable">
+              <tr>
+                <td colspan="8" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add Doctor Modal -->
+    <div class="modal" id="doctorModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Add New Doctor</h2>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <form id="doctorForm">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
+            <div class="form-group">
+              <label for="firstName">First Name</label>
+              <input type="text" id="firstName" required />
+            </div>
+            <div class="form-group">
+              <label for="lastName">Last Name</label>
+              <input type="text" id="lastName" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" required />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" required minlength="6" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
+            <div class="form-group">
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" />
+            </div>
+            <div class="form-group">
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
+            <div class="form-group">
+              <label for="licenseNumber">License Number</label>
+              <input type="text" id="licenseNumber" />
+            </div>
+            <div class="form-group">
+              <label for="qualification">Qualification</label>
+              <input type="text" id="qualification" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
+            <div class="form-group">
+              <label for="experienceYears">Experience (Years)</label>
+              <input type="number" id="experienceYears" />
+            </div>
+            <div class="form-group">
+              <label for="consultationFee">Consultation Fee</label>
+              <input type="number" id="consultationFee" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%">
+            Add Doctor
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("admin");
+
+      let doctors = [];
+
+      async function loadDoctors() {
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/admin/doctors?limit=100`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const result = await response.json();
+
+          if (result.success) {
+            doctors = result.data;
+            renderDoctors(doctors);
+          }
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+
+      function renderDoctors(data) {
+        const tbody = document.getElementById("doctorsTable");
+        if (data.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="8" style="text-align: center;">No doctors found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data
+          .map(
+            (doc) => `
+                <tr>
+                    <td>Dr. ${doc.first_name} ${doc.last_name}</td>
+                    <td>${doc.email}</td>
+                    <td>${doc.phone || "-"}</td>
+                    <td>${doc.specialization_name || "-"}</td>
+                    <td>${doc.experience_years || 0} years</td>
+                    <td>$${doc.consultation_fee || 0}</td>
+                    <td><span class="badge badge-${doc.is_available ? "confirmed" : "cancelled"}">${doc.is_available ? "Active" : "Inactive"}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="editDoctor(${doc.id})"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteDoctor(${doc.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `,
+          )
+          .join("");
+      }
+
+      function openModal() {
+        document.getElementById("doctorModal").classList.add("active");
+      }
+
+      function closeModal() {
+        document.getElementById("doctorModal").classList.remove("active");
+        document.getElementById("doctorForm").reset();
+      }
+
+      document
+        .getElementById("doctorForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const formData = {
+            firstName: document.getElementById("firstName").value,
+            lastName: document.getElementById("lastName").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+            phone: document.getElementById("phone").value,
+            gender: document.getElementById("gender").value,
+            licenseNumber: document.getElementById("licenseNumber").value,
+            qualification: document.getElementById("qualification").value,
+            experienceYears:
+              parseInt(document.getElementById("experienceYears").value) || 0,
+            consultationFee:
+              parseFloat(document.getElementById("consultationFee").value) || 0,
+          };
+
+          try {
+            const token = getToken();
+            const response = await fetch(`${API_URL}/admin/doctors`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify(formData),
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+              showAlert("Doctor added successfully!", "success");
+              closeModal();
+              loadDoctors();
+            } else {
+              showAlert(result.message, "error");
+            }
+          } catch (error) {
+            showAlert("Error adding doctor", "error");
+          }
+        });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const search = e.target.value.toLowerCase();
+        const filtered = doctors.filter(
+          (d) =>
+            d.first_name.toLowerCase().includes(search) ||
+            d.last_name.toLowerCase().includes(search) ||
+            d.email.toLowerCase().includes(search),
+        );
+        renderDoctors(filtered);
+      });
+
+      async function deleteDoctor(id) {
+        if (!confirm("Are you sure you want to deactivate this doctor?"))
+          return;
+
+        try {
+          const token = getToken();
+          const response = await fetch(`${API_URL}/admin/doctors/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          const result = await response.json();
+          if (result.success) {
+            showAlert("Doctor deactivated", "success");
+            loadDoctors();
+          }
+        } catch (error) {
+          showAlert("Error deleting doctor", "error");
+        }
+      }
+
+      function editDoctor(id) {
+        showAlert("Edit functionality coming soon", "success");
+      }
+
+      loadDoctors();
+    </script>
+  </body>
+</html>

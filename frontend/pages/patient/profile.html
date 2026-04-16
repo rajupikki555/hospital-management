@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link rel="stylesheet" href="../../css/font-awesome/all.min.css" />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo"><i class="fas fa-hospital"></i><span>HMS Patient</span></div>
+        <ul class="sidebar-menu">
+          <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+          <li><a href="book-appointment.html"><i class="fas fa-calendar-plus"></i> Book Appointment</a></li>
+          <li><a href="my-appointments.html"><i class="fas fa-calendar-check"></i> My Appointments</a></li>
+          <li><a href="prescriptions.html"><i class="fas fa-file-medical"></i> Prescriptions</a></li>
+          <li><a href="medical-records.html"><i class="fas fa-folder"></i> Medical Records</a></li>
+          <li><a href="bills.html"><i class="fas fa-file-invoice-dollar"></i> Bills</a></li>
+          <li><a href="profile.html" class="active"><i class="fas fa-user"></i> Profile</a></li>
+          <li><a href="../../index.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header"><h1>My Profile</h1></div>
+        <div class="table-container" style="padding: 20px;">
+          <div id="profileCard"><div class="spinner"></div></div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("patient");
+
+      async function loadProfile() {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+        });
+        const result = await response.json();
+        const user = result.success ? result.data : null;
+        const container = document.getElementById("profileCard");
+
+        if (!user) {
+          container.innerHTML = "<p>Unable to load profile.</p>";
+          return;
+        }
+
+        container.innerHTML = `
+          <p><strong>Name:</strong> ${user.firstName} ${user.lastName}</p>
+          <p><strong>Email:</strong> ${user.email}</p>
+          <p><strong>Phone:</strong> ${user.phone || "-"}</p>
+          <p><strong>Gender:</strong> ${user.gender || "-"}</p>
+          <p><strong>Date of Birth:</strong> ${user.dateOfBirth ? formatDate(user.dateOfBirth) : "-"}</p>
+          <p><strong>Address:</strong> ${user.address || "-"}</p>
+        `;
+      }
+
+      loadProfile();
+    </script>
+  </body>
+</html>

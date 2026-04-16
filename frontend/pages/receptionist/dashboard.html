@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Receptionist Dashboard - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Reception</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="active"
+              ><i class="fas fa-clipboard-list"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header">
+          <h1>Receptionist Dashboard</h1>
+          <div class="user-menu">
+            <div class="user-info">
+              <div class="name" id="userName">Receptionist</div>
+              <div class="role">Receptionist</div>
+            </div>
+            <button onclick="logout()" class="btn btn-outline btn-sm">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="icon blue"><i class="fas fa-calendar-check"></i></div>
+            <h3 id="appointmentsCount">0</h3>
+            <p>Total Appointments</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon green"><i class="fas fa-users"></i></div>
+            <h3 id="patientsCount">0</h3>
+            <p>Total Patients</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon orange">
+              <i class="fas fa-file-invoice-dollar"></i>
+            </div>
+            <h3 id="pendingBills">0</h3>
+            <p>Pending Bills</p>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <h3>Recent Appointments</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTable">
+              <tr>
+                <td colspan="5" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("receptionist");
+
+      const user = getUser();
+      if (user) {
+        document.getElementById("userName").textContent =
+          `${user.firstName} ${user.lastName}`;
+      }
+
+      async function loadDashboard() {
+        try {
+          const token = getToken();
+          const headers = { Authorization: `Bearer ${token}` };
+
+          const [appointmentsResponse, patientsResponse, billsResponse] =
+            await Promise.all([
+              fetch(`${API_URL}/appointments`, { headers }),
+              fetch(`${API_URL}/patients?limit=100`, { headers }),
+              fetch(`${API_URL}/bills?limit=100`, { headers }),
+            ]);
+
+          const [appointmentsResult, patientsResult, billsResult] =
+            await Promise.all([
+              appointmentsResponse.json(),
+              patientsResponse.json(),
+              billsResponse.json(),
+            ]);
+
+          const appointments = appointmentsResult.success
+            ? appointmentsResult.data
+            : [];
+          const patients = patientsResult.success ? patientsResult.data : [];
+          const bills = billsResult.success ? billsResult.data : [];
+
+          document.getElementById("appointmentsCount").textContent =
+            appointments.length;
+          document.getElementById("patientsCount").textContent = patients.length;
+          document.getElementById("pendingBills").textContent = bills.filter(
+            (bill) => bill.payment_status !== "paid",
+          ).length;
+
+          const tbody = document.getElementById("appointmentsTable");
+          if (appointments.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="5" style="text-align: center;">No appointments found</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = appointments
+            .slice(0, 10)
+            .map(
+              (apt) => `
+                <tr>
+                  <td>${apt.patient_first_name} ${apt.patient_last_name}</td>
+                  <td>Dr. ${apt.doctor_first_name} ${apt.doctor_last_name}</td>
+                  <td>${formatDate(apt.appointment_date)}</td>
+                  <td>${formatTime(apt.appointment_time)}</td>
+                  <td><span class="badge badge-${apt.status}">${apt.status}</span></td>
+                </tr>
+              `,
+            )
+            .join("");
+        } catch (error) {
+          console.error("Error loading receptionist dashboard:", error);
+        }
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>

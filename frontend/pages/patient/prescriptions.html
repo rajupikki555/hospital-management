@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prescriptions - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link rel="stylesheet" href="../../css/font-awesome/all.min.css" />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo"><i class="fas fa-hospital"></i><span>HMS Patient</span></div>
+        <ul class="sidebar-menu">
+          <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+          <li><a href="book-appointment.html"><i class="fas fa-calendar-plus"></i> Book Appointment</a></li>
+          <li><a href="my-appointments.html"><i class="fas fa-calendar-check"></i> My Appointments</a></li>
+          <li><a href="prescriptions.html" class="active"><i class="fas fa-file-medical"></i> Prescriptions</a></li>
+          <li><a href="medical-records.html"><i class="fas fa-folder"></i> Medical Records</a></li>
+          <li><a href="bills.html"><i class="fas fa-file-invoice-dollar"></i> Bills</a></li>
+          <li><a href="profile.html"><i class="fas fa-user"></i> Profile</a></li>
+          <li><a href="../../index.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header"><h1>Prescriptions</h1></div>
+        <div id="prescriptionsList"></div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("patient");
+
+      async function loadPrescriptions() {
+        const response = await fetch(`${API_URL}/prescriptions`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+        });
+        const result = await response.json();
+        const prescriptions = result.success ? result.data : [];
+        const container = document.getElementById("prescriptionsList");
+
+        if (!prescriptions.length) {
+          container.innerHTML = '<div class="table-container"><p style="padding: 20px;">No prescriptions found.</p></div>';
+          return;
+        }
+
+        container.innerHTML = prescriptions
+          .map(
+            (prescription) => `
+              <div class="table-container" style="margin-bottom: 20px;">
+                <div class="table-header">
+                  <h3>${formatDate(prescription.prescription_date)} - Dr. ${prescription.doctor_first_name} ${prescription.doctor_last_name}</h3>
+                </div>
+                <div style="padding: 20px;">
+                  <p><strong>Diagnosis:</strong> ${prescription.diagnosis || "-"}</p>
+                  <p><strong>Notes:</strong> ${prescription.notes || "-"}</p>
+                  <p><strong>Medicines:</strong> ${(prescription.items || []).map((item) => item.medicine_name).join(", ") || "-"}</p>
+                </div>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      loadPrescriptions();
+    </script>
+  </body>
+</html>

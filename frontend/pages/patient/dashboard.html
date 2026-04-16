@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Dashboard - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Patient</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="active"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="book-appointment.html"
+              ><i class="fas fa-calendar-plus"></i> Book Appointment</a
+            >
+          </li>
+          <li>
+            <a href="my-appointments.html"
+              ><i class="fas fa-calendar-check"></i> My Appointments</a
+            >
+          </li>
+          <li>
+            <a href="prescriptions.html"
+              ><i class="fas fa-file-medical"></i> Prescriptions</a
+            >
+          </li>
+          <li>
+            <a href="medical-records.html"
+              ><i class="fas fa-folder"></i> Medical Records</a
+            >
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="profile.html"><i class="fas fa-user"></i> Profile</a>
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <div class="header">
+          <h1>Patient Dashboard</h1>
+          <div class="user-menu">
+            <div class="user-info">
+              <div class="name" id="userName">Patient</div>
+              <div class="role">Patient</div>
+            </div>
+            <button onclick="logout()" class="btn btn-outline btn-sm">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="stats-grid">
+          <div
+            class="stat-card"
+            onclick="window.location.href = 'book-appointment.html'"
+            style="cursor: pointer"
+          >
+            <div class="icon blue"><i class="fas fa-calendar-plus"></i></div>
+            <h3>Book Appointment</h3>
+            <p>Schedule a new appointment</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon green"><i class="fas fa-calendar-check"></i></div>
+            <h3 id="upcomingAppointments">0</h3>
+            <p>Upcoming Appointments</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon orange"><i class="fas fa-file-medical"></i></div>
+            <h3 id="prescriptionsCount">0</h3>
+            <p>Prescriptions</p>
+          </div>
+          <div class="stat-card">
+            <div class="icon red">
+              <i class="fas fa-file-invoice-dollar"></i>
+            </div>
+            <h3 id="pendingBills">0</h3>
+            <p>Pending Bills</p>
+          </div>
+        </div>
+
+        <!-- My Appointments -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3>My Recent Appointments</h3>
+            <a href="my-appointments.html" class="btn btn-primary btn-sm"
+              >View All</a
+            >
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Doctor</th>
+                <th>Specialization</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTable">
+              <tr>
+                <td colspan="5" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("patient");
+
+      const user = getUser();
+      if (user) {
+        document.getElementById("userName").textContent =
+          `${user.firstName} ${user.lastName}`;
+      }
+
+      async function loadPatientData() {
+        try {
+          const token = getToken();
+
+          // Load appointments
+          const aptResponse = await fetch(`${API_URL}/appointments`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const aptResult = await aptResponse.json();
+
+          if (aptResult.success) {
+            const appointments = aptResult.data;
+            const upcoming = appointments.filter(
+              (a) => a.status === "confirmed",
+            );
+
+            document.getElementById("upcomingAppointments").textContent =
+              upcoming.length;
+
+            const tbody = document.getElementById("appointmentsTable");
+            if (appointments.length > 0) {
+              tbody.innerHTML = appointments
+                .slice(0, 5)
+                .map(
+                  (apt) => `
+                            <tr>
+                                <td>Dr. ${apt.doctor_first_name} ${apt.doctor_last_name}</td>
+                                <td>${apt.doctor_specialization || "-"}</td>
+                                <td>${formatDate(apt.appointment_date)}</td>
+                                <td>${formatTime(apt.appointment_time)}</td>
+                                <td><span class="badge badge-${apt.status}">${apt.status}</span></td>
+                            </tr>
+                        `,
+                )
+                .join("");
+            } else {
+              tbody.innerHTML =
+                '<tr><td colspan="5" style="text-align: center;">No appointments yet</td></tr>';
+            }
+          }
+
+          // Load prescriptions count
+          const presResponse = await fetch(`${API_URL}/prescriptions`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const presResult = await presResponse.json();
+          if (presResult.success) {
+            document.getElementById("prescriptionsCount").textContent =
+              presResult.data.length;
+          }
+
+          // Load bills
+          const billsResponse = await fetch(`${API_URL}/bills`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const billsResult = await billsResponse.json();
+          if (billsResult.success) {
+            const pending = billsResult.data.filter(
+              (b) => b.payment_status !== "paid",
+            );
+            document.getElementById("pendingBills").textContent =
+              pending.length;
+          }
+        } catch (error) {
+          console.error("Error loading data:", error);
+        }
+      }
+
+      loadPatientData();
+    </script>
+  </body>
+</html>

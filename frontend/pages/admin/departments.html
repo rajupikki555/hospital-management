@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Departments - Hospital Management System</title>
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link
+      rel="stylesheet"
+      href="../../css/font-awesome/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fas fa-hospital"></i>
+          <span>HMS Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html"
+              ><i class="fas fa-tachometer-alt"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="doctors.html"><i class="fas fa-user-md"></i> Doctors</a>
+          </li>
+          <li>
+            <a href="patients.html"><i class="fas fa-users"></i> Patients</a>
+          </li>
+          <li>
+            <a href="appointments.html"
+              ><i class="fas fa-calendar-check"></i> Appointments</a
+            >
+          </li>
+          <li>
+            <a href="departments.html" class="active"
+              ><i class="fas fa-building"></i> Departments</a
+            >
+          </li>
+          <li>
+            <a href="rooms.html"><i class="fas fa-bed"></i> Rooms</a>
+          </li>
+          <li>
+            <a href="bills.html"
+              ><i class="fas fa-file-invoice-dollar"></i> Bills</a
+            >
+          </li>
+          <li>
+            <a href="receptionists.html"
+              ><i class="fas fa-user-tie"></i> Staff</a
+            >
+          </li>
+          <li>
+            <a href="../../index.html"
+              ><i class="fas fa-sign-out-alt"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-content">
+        <div class="header">
+          <h1>Departments</h1>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="departmentsTable">
+              <tr>
+                <td colspan="3" class="loading"><div class="spinner"></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script src="../../js/main.js"></script>
+    <script>
+      requireRole("admin");
+
+      async function loadDepartments() {
+        try {
+          const response = await fetch(`${API_URL}/departments`);
+          const result = await response.json();
+
+          const tbody = document.getElementById("departmentsTable");
+          if (result.success && result.data.length > 0) {
+            tbody.innerHTML = result.data
+              .map(
+                (dept) => `
+                        <tr>
+                            <td>${dept.name}</td>
+                            <td>${dept.description || "-"}</td>
+                            <td><span class="badge badge-confirmed">${dept.is_active ? "Active" : "Inactive"}</span></td>
+                        </tr>
+                    `,
+              )
+              .join("");
+          } else {
+            tbody.innerHTML =
+              '<tr><td colspan="3" style="text-align: center;">No departments found</td></tr>';
+          }
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+
+      loadDepartments();
+    </script>
+  </body>
+</html>
